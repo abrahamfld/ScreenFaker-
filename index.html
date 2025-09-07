@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mobile Error Popup Simulator</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/dom-to-image/2.6.0/dom-to-image.min.js"></script>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+
+    body {
+      background: linear-gradient(135deg, #1a2a6c, #b21f1f, #fdbb2d);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 20px;
+      color: white;
+    }
+
+    .container {
+      max-width: 900px;
+      width: 100%;
+      background: rgba(0, 0, 0, 0.7);
+      border-radius: 15px;
+      padding: 25px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+    }
+
+    h1 {
+      text-align: center;
+      margin-bottom: 20px;
+      color: #fff;
+      text-shadow: 0 2px 5px rgba(0, 0, 0, 0.3);
+    }
+
+    .description {
+      text-align: center;
+      margin-bottom: 30px;
+      color: #e0e0e0;
+    }
+
+    .upload-container {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin-bottom: 30px;
+    }
+
+    .file-input-label {
+      display: inline-block;
+      padding: 15px 30px;
+      background: #4a5568;
+      color: white;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.3s;
+      margin-bottom: 15px;
+      text-align: center;
+      box-shadow: 0 4px 6px rgba(0, 0, 0, 0.2);
+    }
+
+    .file-input-label:hover {
+      background: #2d3748;
+      transform: translateY(-2px);
+    }
+
+    #background-image {
+      display: none;
+    }
+
+    .preview-container {
+      position: relative;
+      width: 100%;
+      margin: 0 auto;
+      display: none;
+      border: 2px solid #555;
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 5px 15px rgba(0, 0, 0, 0.5);
+    }
+
+    #preview-background {
+      display: block;
+      width: 100%;
+      border-radius: 10px;
+    }
+
+    .save-container {
+      display: flex;
+      justify-content: center;
+      margin-top: 20px;
+      display: none;
+    }
+
+    #save-button {
+      padding: 12px 30px;
+      background: #28a745;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 16px;
+      font-weight: bold;
+      transition: all 0.3s;
+      box-shadow: 0 4px 6px rgba(0, 0, 0, 0.2);
+    }
+
+    #save-button:hover {
+      background: #218838;
+      transform: translateY(-2px);
+    }
+
+    .instructions {
+      background: rgba(255, 255, 255, 0.1);
+      padding: 20px;
+      border-radius: 10px;
+      margin-top: 30px;
+    }
+
+    .instructions h2 {
+      margin-bottom: 15px;
+      color: #ffcc00;
+    }
+
+    .instructions ol {
+      padding-left: 20px;
+      line-height: 1.8;
+    }
+
+    .instructions li {
+      margin-bottom: 10px;
+    }
+
+    /* Android Popup Styles */
+    .android-popup {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 80%;
+      max-width: 300px;
+      background: white;
+      border-radius: 12px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+      overflow: hidden;
+      z-index: 10;
+    }
+    
+    .popup-header {
+      display: flex;
+      align-items: center;
+      padding: 20px 16px 16px;
+      color: #f44336;
+    }
+    
+    .popup-icon {
+      margin-right: 16px;
+      background: rgba(244, 67, 54, 0.1);
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    
+    .popup-title {
+      font-size: 20px;
+      font-weight: 500;
+    }
+    
+    .popup-content {
+      padding: 0 16px 20px;
+      color: rgba(0, 0, 0, 0.7);
+      line-height: 1.5;
+    }
+    
+    .popup-actions {
+      display: flex;
+      justify-content: flex-end;
+      padding: 8px 8px;
+      border-top: 1px solid rgba(0, 0, 0, 0.1);
+    }
+    
+    .android-button {
+      padding: 10px 16px;
+      border: none;
+      background: transparent;
+      color: #1976d2;
+      font-size: 14px;
+      font-weight: 500;
+      text-transform: uppercase;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: background 0.2s;
+      outline: none;
+    }
+    
+    .android-button:hover {
+      background: rgba(25, 118, 210, 0.08);
+    }
+    
+    .android-button:active {
+      background: rgba(25, 118, 210, 0.16);
+    }
+    
+    .overlay {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.5);
+      z-index: 5;
+    }
+
+    /* Camera icon as SVG */
+    .camera-icon {
+      width: 24px;
+      height: 24px;
+      fill: #f44336;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Mobile Error Popup Simulator</h1>
+    <p class="description">Upload a screenshot of your phone to see an error message popup overlay</p>
+
+    <div class="upload-container">
+      <label for="background-image" class="file-input-label">
+        📱 Upload Phone Screenshot
+      </label>
+      <input type="file" id="background-image" accept="image/*">
+    </div>
+
+    <div class="preview-container" id="preview-container">
+      <img id="preview-background" alt="Phone screenshot">
+      <!-- Error popup will be injected here dynamically -->
+    </div>
+
+    <div class="save-container" id="save-container">
+      <button id="save-button">💾 Save Final Image</button>
+    </div>
+
+    <div class="instructions">
+      <h2>How to use:</h2>
+      <ol>
+        <li>Take a screenshot of your phone's screen</li>
+        <li>Upload the screenshot using the button above</li>
+        <li>The screen will dim and the error popup will appear</li>
+        <li>Click the "Save Final Image" button to download the result</li>
+        <li>You can share the downloaded image to make it look authentic</li>
+      </ol>
+    </div>
+  </div>
+
+  <script>
+    // Generate popup HTML
+    function generatePopupHTML() {
+      return `
+        <div class="android-popup">
+          <div class="popup-header">
+            <div class="popup-icon">
+              <svg class="camera-icon" viewBox="0 0 24 24">
+                <path d="M3 4V1h2v3h3v2H5v3H3V6H0V4h3zm3 6V7h3V4h7l1.83 2H21c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H5c-1.1 0-2-.9-2-2V10h3zm7 9c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5zm-3.2-5c0 1.77 1.43 3.2 3.2 3.2s3.2-1.43 3.2-3.2-1.43-3.2-3.2-3.2-3.2 1.43-3.2 3.2z"/>
+              </svg>
+            </div>
+            <div class="popup-title">Camera Error</div>
+          </div>
+          
+          <div class="popup-content">
+            <p>Unable to access camera – check app permissions.</p>
+          </div>
+          
+          <div class="popup-actions">
+            <button class="android-button">DISMISS</button>
+            <button class="android-button">SETTINGS</button>
+          </div>
+        </div>
+        <div class="overlay"></div>
+      `;
+    }
+
+    // Load background image
+    document.getElementById('background-image').addEventListener('change', function(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      if (!file.type.match('image.*')) {
+        alert('Please upload an image file');
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const previewBackground = document.getElementById('preview-background');
+        previewBackground.src = e.target.result;
+
+        previewBackground.onload = function() {
+          const previewContainer = document.getElementById('preview-container');
+          previewContainer.style.display = 'block';
+          document.getElementById('save-container').style.display = 'flex';
+
+          // Clear any previous popup
+          const existingPopup = previewContainer.querySelector('.android-popup');
+          const existingOverlay = previewContainer.querySelector('.overlay');
+          if (existingPopup) existingPopup.remove();
+          if (existingOverlay) existingOverlay.remove();
+
+          // inject popup and overlay
+          previewContainer.insertAdjacentHTML('beforeend', generatePopupHTML());
+
+          // Add event listeners to the buttons
+          const buttons = previewContainer.querySelectorAll('.android-button');
+          buttons[0].addEventListener('click', function() {
+            alert('Dismiss button clicked. In a real app, this would close the popup.');
+          });
+          
+          buttons[1].addEventListener('click', function() {
+            alert('Settings button clicked. In a real app, this would open settings.');
+          });
+
+          previewContainer.scrollIntoView({ behavior: 'smooth' });
+        };
+      };
+      reader.readAsDataURL(file);
+    });
+
+    // Save final image using dom-to-image
+    document.getElementById('save-button').addEventListener('click', function() {
+      const saveButton = this;
+      saveButton.textContent = 'Saving...';
+      saveButton.disabled = true;
+
+      // Use a timeout to ensure the UI updates before capturing
+      setTimeout(() => {
+        const previewContainer = document.getElementById('preview-container');
+        
+        // Use dom-to-image to capture the preview container
+        domtoimage.toPng(previewContainer, {
+          quality: 1.0,
+          width: previewContainer.scrollWidth,
+          height: previewContainer.scrollHeight,
+          style: {
+            transform: 'none' // Prevent scaling issues
+          }
+        })
+        .then(function(dataUrl) {
+          // Create download link
+          const link = document.createElement('a');
+          link.href = dataUrl;
+          link.download = 'phone_error_screenshot.png';
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+          
+          saveButton.textContent = '💾 Save Final Image';
+          saveButton.disabled = false;
+        })
+        .catch(function(error) {
+          console.error('Error capturing image:', error);
+          alert('Error saving image. Please try again.');
+          saveButton.textContent = '💾 Save Final Image';
+          saveButton.disabled = false;
+        });
+      }, 100);
+    });
+  </script>
+</body>
+</html>
